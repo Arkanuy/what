@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Processor Screening — Admin Console</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #09090b;
+            --bg-surface: #111114;
+            --bg-elevated: #18181c;
+            --bg-input: #060608;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-default: rgba(255, 255, 255, 0.13);
+            --text-primary: #f4f4f5;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --accent: #38bdf8;
+            --accent-soft: rgba(56, 189, 248, 0.12);
+            --accent-border: rgba(56, 189, 248, 0.28);
+            --success: #34d399;
+            --success-soft: rgba(52, 211, 153, 0.12);
+            --success-border: rgba(52, 211, 153, 0.28);
+            --warning: #fbbf24;
+            --danger: #fb7185;
+            --danger-soft: rgba(251, 113, 133, 0.12);
+            --danger-border: rgba(251, 113, 133, 0.32);
+            --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { color-scheme: dark; -webkit-font-smoothing: antialiased; }
+        body {
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            color: var(--text-primary);
+            background-color: var(--bg-canvas);
+            background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56, 189, 248, 0.08), transparent 70%);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(9, 9, 11, 0.84);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .nav-content {
+            max-width: 1520px;
+            margin: 0 auto;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent-border);
+            color: var(--accent);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .conn-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+        }
+
+        .conn-pill.connected {
+            background: var(--success-soft);
+            border-color: var(--success-border);
+            color: var(--success);
+        }
+
+        .conn-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: currentColor;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            color: var(--text-primary);
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-default);
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn:hover {
+            background: #222228;
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+
+        .shell {
+            max-width: 1520px;
+            margin: 0 auto;
+            padding: 28px 24px 48px;
+        }
+
+        .page-header {
+            margin-bottom: 24px;
+        }
+
+        .page-header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            margin-bottom: 4px;
+        }
+
+        .page-header p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .processors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 18px;
+        }
+
+        .empty-banner {
+            grid-column: 1 / -1;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 56px 24px;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .empty-banner h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 12px 0 6px;
+        }
+
+        .empty-banner p {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .processor-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            transition: border-color 0.2s ease;
+        }
+
+        .processor-card.active { border-color: var(--success-border); }
+        .processor-card.error { border-color: var(--danger-border); }
+
+        .processor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .processor-id {
+            font-family: var(--font-mono);
+            font-weight: 600;
+            color: var(--accent);
+            font-size: 13px;
+            word-break: break-all;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border: 1px solid transparent;
+        }
+
+        .status-badge.active { background: var(--success-soft); color: var(--success); border-color: var(--success-border); }
+        .status-badge.idle { background: rgba(255, 255, 255, 0.06); color: var(--text-secondary); border-color: var(--border-subtle); }
+        .status-badge.error { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+
+        .screenshot-container {
+            background: var(--bg-input);
+            border-radius: 12px;
+            height: 260px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .screenshot-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .screenshot-placeholder {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .stat-item {
+            background: var(--bg-elevated);
+            padding: 11px 12px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
+            margin-top: 2px;
+        }
+
+        .stat-value.success-count { color: var(--success); }
+        .stat-value.failed-count { color: var(--danger); }
+
+        .logs-container {
+            background: var(--bg-input);
+            border-radius: 12px;
+            padding: 12px;
+            height: 150px;
+            overflow-y: auto;
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            line-height: 1.55;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+        .log-entry:last-child { border-bottom: none; }
+        .log-time { color: var(--text-muted); margin-right: 8px; }
+        .log-info { color: var(--success); }
+        .log-error { color: var(--danger); }
+        .log-warning { color: var(--warning); }
+
+        .error-panel {
+            background: var(--danger-soft);
+            border: 1px solid var(--danger-border);
+            border-radius: 10px;
+            padding: 11px 13px;
+        }
+        .error-type { color: var(--danger); font-weight: 600; font-size: 12px; margin-bottom: 3px; }
+        .error-message { color: #fecdd3; font-size: 12.5px; }
+
+        @media (max-width: 640px) {
+            .nav-content { padding: 12px 16px; }
+            .shell { padding: 20px 16px 40px; }
+            .processors-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <div class="nav-content">
+            <div class="nav-left">
+                <div class="brand-mark">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                </div>
+                <div class="nav-title">Live Screening</div>
+            </div>
+            <div class="nav-right">
+                <div class="conn-pill" id="connPill">
+                    <span class="conn-dot"></span>
+                    <span id="connText">Connecting...</span>
+                </div>
+                <a href="/admin" class="btn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                    <span>Back to Dashboard</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="shell">
+        <header class="page-header">
+            <h1>Real-time Processor Screening</h1>
+            <p>Monitor active browser processors with live screenshots, telemetry counters, and streaming logs.</p>
+        </header>
+
+        <main class="processors-grid" id="processorsGrid">
+            <div class="empty-banner" id="emptyState">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.5;"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                <h2>Waiting for active processors</h2>
+                <p>Browser sessions will appear here automatically as soon as processing starts.</p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const socket = io();
+        const processorsMap = new Map();
+        const connPill = document.getElementById('connPill');
+        const connText = document.getElementById('connText');
+        const emptyState = document.getElementById('emptyState');
+
+        socket.on('connect', () => {
+            connPill.classList.add('connected');
+            connText.textContent = 'Live Connected';
+        });
+
+        socket.on('disconnect', () => {
+            connPill.classList.remove('connected');
+            connText.textContent = 'Disconnected';
+        });
+
+        socket.on('processors-status', (processors) => { processors.forEach(p => updateProcessor(p)); });
+        socket.on('processor-update', (data) => { updateProcessor(data); });
+        socket.on('processor-log', (data) => { addLog(data.processorId, data.message, data.type, data.timestamp); });
+        socket.on('processor-error', (data) => { showError(data.processorId, data.error, data.errorType); });
+
+        function updateProcessor(data) {
+            if (emptyState && emptyState.parentNode) {
+                emptyState.remove();
+            }
+
+            let card = processorsMap.get(data.processorId);
+            if (!card) {
+                card = createProcessorCard(data.processorId);
+                processorsMap.set(data.processorId, card);
+                document.getElementById('processorsGrid').appendChild(card.element);
+            }
+
+            const statusBadge = card.element.querySelector('.status-badge');
+            statusBadge.textContent = data.status?.status || 'idle';
+            statusBadge.className = 'status-badge ' + (data.isActive ? 'active' : 'idle');
+            card.element.classList.toggle('active', Boolean(data.isActive));
+
+            if (data.screenshot && typeof data.screenshot === 'string') {
+                card.screenshot.textContent = '';
+                const img = document.createElement('img');
+                img.src = 'data:image/png;base64,' + data.screenshot.replace(/[^A-Za-z0-9+/=]/g, '');
+                img.alt = 'Browser Screenshot';
+                card.screenshot.appendChild(img);
+            }
+
+            if (data.processedCount !== undefined) {
+                card.element.querySelector('.processed-count').textContent = String(data.processedCount);
+            }
+        }
+
+        function createProcessorCard(processorId) {
+            const card = document.createElement('div');
+            card.className = 'processor-card';
+            card.innerHTML = `
+                <div class="processor-header">
+                    <div class="processor-id"></div>
+                    <div class="status-badge idle">idle</div>
+                </div>
+                <div class="screenshot-container"><div class="screenshot-placeholder">Waiting for activity...</div></div>
+                <div class="error-container"></div>
+                <div class="stats">
+                    <div class="stat-item"><div class="stat-label">Processed</div><div class="stat-value processed-count">0</div></div>
+                    <div class="stat-item"><div class="stat-label">Success</div><div class="stat-value success-count">0</div></div>
+                    <div class="stat-item"><div class="stat-label">Failed</div><div class="stat-value failed-count">0</div></div>
+                </div>
+                <div class="logs-container"></div>
+            `;
+            card.querySelector('.processor-id').textContent = 'Processor #' + String(processorId || '');
+
+            return {
+                element: card,
+                screenshot: card.querySelector('.screenshot-container'),
+                logs: card.querySelector('.logs-container'),
+                errorContainer: card.querySelector('.error-container')
+            };
+        }
+
+        function addLog(processorId, message, type, timestamp) {
+            const card = processorsMap.get(processorId);
+            if (!card) return;
+
+            const safeType = ['info', 'error', 'warning'].includes(type) ? type : 'info';
+            const time = new Date(timestamp).toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry log-' + safeType;
+
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'log-time';
+            timeSpan.textContent = '[' + time + ']';
+            logEntry.appendChild(timeSpan);
+            logEntry.appendChild(document.createTextNode(String(message || '')));
+
+            card.logs.insertBefore(logEntry, card.logs.firstChild);
+            while (card.logs.children.length > 20) {
+                card.logs.removeChild(card.logs.lastChild);
+            }
+        }
+
+        function showError(processorId, error, errorType) {
+            const card = processorsMap.get(processorId);
+            if (!card) return;
+
+            // "Task canceled" bukan error teknis: jangan kotori kartu dengan panel merah.
+            const alasan = String(error || '').toLowerCase();
+            const batal = alasan.includes('cancel') || alasan.includes('batal');
+            if (batal) {
+                addLog(processorId, String(error || 'dibatalkan'), 'warning');
+                return;
+            }
+
+            card.element.classList.add('error');
+            card.errorContainer.textContent = '';
+
+            const panel = document.createElement('div');
+            panel.className = 'error-panel';
+            const typeDiv = document.createElement('div');
+            typeDiv.className = 'error-type';
+            typeDiv.textContent = String(errorType || 'Error');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'error-message';
+            msgDiv.textContent = String(error || '');
+            panel.appendChild(typeDiv);
+            panel.appendChild(msgDiv);
+            card.errorContainer.appendChild(panel);
+
+            // Counter failed hanya naik kalau elemennya ada (dulu bisa NaN).
+            const failedCount = card.element.querySelector('.failed-count');
+            if (failedCount) {
+                const n = parseInt(failedCount.textContent, 10);
+                failedCount.textContent = String((Number.isFinite(n) ? n : 0) + 1);
+            }
+
+            setTimeout(() => {
+                card.element.classList.remove('error');
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

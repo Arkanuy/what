@@ -1,0 +1,71 @@
+# ============================================================================
+# .gitignore — Bypass_Growshit
+#
+# Yang TIDAK di-upload (permintaan Arkan 2026-09-29):
+#   backups, docs, manual_chrome_profile, node_modules, profiles, scripts,
+#   uploads, .env
+#
+# Tambahan yang wajib diabaikan demi keamanan/ukuran:
+#   - file hasil uji & ekspor DB (memuat data akun!)
+#   - backup berkode tanggal (*.bak_*, _bak_*)
+#   - log dan folder profil browser
+# ============================================================================
+
+# ── Diminta langsung ────────────────────────────────────────────────────────
+backups/
+docs/
+manual-chrome-profile/
+node_modules/
+profiles/
+scripts/
+uploads/
+.env
+.env.*
+
+# ── Rahasia / kredensial ────────────────────────────────────────────────────
+*.pem
+*.key
+proxy.txt
+settings.json
+tunnel.exe
+
+# Deploy key (kunci PRIVAT — jangan pernah masuk repo)
+deploy_key
+deploy_key.pub
+
+# ── Data hasil uji & ekspor (memuat email/token akun) ───────────────────────
+bypass_db_export.json
+dump-bypass-db.ps1
+direct-one-test.txt
+direct-test-result-*.json
+getloginurl-private-results-*.json
+test-generate-loginurl-results.json
+test-gtc-loginurl-results.json
+email_tracking_*.json
+email_tracking_*.txt
+data/
+email_folder/
+
+# ── Backup & sisipan bertanggal ─────────────────────────────────────────────
+*.bak_*
+*.bak-*
+*.backup-*
+_bak_*/
+_bak_smart_*/
+
+# ── Log ─────────────────────────────────────────────────────────────────────
+*.log
+
+# ── Hasil build / cache ─────────────────────────────────────────────────────
+dist/
+build/
+.cache/
+*.tsbuildinfo
+
+# ── Berkas OS / editor ──────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
